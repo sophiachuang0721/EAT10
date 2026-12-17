@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EAT-10 計分</title><style>
+:root{--bg:#f5f8f7;--ink:#1f2d2a;--card:#fff;--line:#d3e0dc;--ac:#1f8a70;--ok:#1f9d55;--wn:#d9822b;--bd:#d6453d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15201e;--ink:#e8f1ee;--card:#203330;--line:#355049;--ac:#4cc3a4;--ok:#4cc38a;--wn:#f0a050;--bd:#ff7a70}}
+:root[data-theme="dark"]{--bg:#15201e;--ink:#e8f1ee;--card:#203330;--line:#355049;--ac:#4cc3a4;--ok:#4cc38a;--wn:#f0a050;--bd:#ff7a70}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding:12px}
+.w{max-width:760px;margin:auto}h1{font-size:23px;margin:4px 0 8px}h2{font-size:17px;margin:0 0 8px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}.nt{font-size:13px;opacity:.85;line-height:1.6}
+button,input,textarea{font:inherit;color:var(--ink)}button{cursor:pointer}
+.b{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px}.b.on{background:var(--ac);border-color:var(--ac);color:#fff}
+input,textarea{border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card)}textarea{width:100%;box-sizing:border-box;height:120px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ok{color:var(--ok);font-weight:700}.wn{color:var(--wn);font-weight:700}.bd{color:var(--bd);font-weight:700}
+.bar{position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar b{font-size:26px}.hide{display:none}.hi{border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+#msg{font-size:14px;min-height:20px;margin-top:6px}
+
+</style></head><body><div class="w"><h1>🥄 EAT-10 吞嚥困難篩檢計分</h1>
+<div class="c nt">EAT-10（Eating Assessment Tool-10）共 10 題，每題 0（沒有問題）到 4（問題很嚴重）分，總分 0–40。<b>總分 ≥ 3 分</b>表示可能有吞嚥能力或吞嚥安全的問題，建議進一步評估。這只是<b>篩檢</b>，不能單獨診斷，也不能取代臨床吞嚥評估或儀器檢查。</div>
+<div class="bar"><div>總分<br><b id="tot">0</b> / 40</div><div id="stt" style="text-align:right">已填 0 / 10 題</div></div>
+<div id="qs"></div>
+<div class="c"><h2>結果</h2><div id="rs" class="nt">請填完 10 題</div>
+<div class="row" style="margin-top:10px">日期 <input type="date" id="dt"> 代號／備註 <input id="nm" placeholder="建議用代號，不要寫姓名" style="flex:1;min-width:150px"></div>
+<div class="row" style="margin-top:10px"><button class="b on" id="sv">💾 存到紀錄</button><button class="b" id="cp">📋 複製記錄文字</button><button class="b" id="cl">全部清除</button></div><div id="msg"></div>
+<textarea id="out" readonly></textarea></div>
+<div class="c"><h2>歷史紀錄（只存在這支瀏覽器）</h2><div id="hl" class="nt"></div><button class="b" id="hc">清除歷史紀錄</button></div>
+<div class="c nt">來源：Belafsky PC, et al. Validity and reliability of the Eating Assessment Tool (EAT-10). Ann Otol Rhinol Laryngol. 2008;117(12):919-924。題目文字取自公開的中文版 EAT-10 表單；量表著作權屬原作者與版權單位，正式使用請依你機構採用的授權版本核對。切點 3 分是常用建議值，meta 分析也建議用 3 分，但不同族群的最佳切點仍有討論。</div></div><script>
+const $=i=>document.getElementById(i);const today=()=>new Date().toISOString().slice(0,10);
+function msg(t){$("msg").textContent=t}
+async function copy(t){try{await navigator.clipboard.writeText(t);msg("已複製")}catch(e){const a=$("out");a.value=t;a.select();msg("請手動複製選取的文字")}}
+let hist=[];const HK="eat10h";try{hist=JSON.parse(localStorage.getItem(HK)||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem(HK,JSON.stringify(hist))}catch(e){}};
+const Q=["吞嚥問題是否導致我的體重下降", "吞嚥是否干擾我外出飲食", "吞嚥液狀物需額外費力", "吞嚥固狀物需額外費力", "吞服藥丸時需額外特別費力", "吞嚥是否會導致疼痛", "飲食的愉悅是否為吞嚥問題影響", "吞嚥食物時會黏著咽喉", "吃東西時是否會咳嗽", "吞嚥時是否有壓迫感"];let A=Array(10).fill(null);
+const LB=["沒有問題","","","","問題很嚴重"];
+$("qs").innerHTML=Q.map((q,i)=>`<div class="c"><b>${i+1}. ${q}</b><div class="row" style="margin-top:8px" id="r${i}">${[0,1,2,3,4].map(v=>`<button class="b" data-i="${i}" data-v="${v}" style="min-width:48px">${v}</button>`).join("")}</div><div class="nt" style="display:flex;justify-content:space-between"><span>0 沒有問題</span><span>4 問題很嚴重</span></div></div>`).join("");
+$("dt").value=today();
+function upd(){const n=A.filter(v=>v!==null).length,t=A.reduce((s,v)=>s+(v||0),0);$("tot").textContent=t;$("stt").innerHTML=`已填 ${n} / 10 題`+(n==10?`<br><span class="${t>=3?"bd":"ok"}">${t>=3?"≥ 3 分：有風險":"< 3 分"}</span>`:"");
+document.querySelectorAll("#qs .b").forEach(b=>b.classList.toggle("on",A[+b.dataset.i]===+b.dataset.v));
+$("rs").innerHTML=n<10?"請填完 10 題（未填的題目先算 0 分，總分僅供參考）":(t>=3?`<span class="bd">總分 ${t} / 40（≥ 3 分）</span><br>可能有吞嚥能力或吞嚥安全的問題，建議進一步做臨床吞嚥評估，或和醫師、吞嚥治療師討論。`:`<span class="ok">總分 ${t} / 40（< 3 分）</span><br>這次篩檢未達常用切點。若仍有嗆咳、食物卡住、反覆肺炎等症狀，仍建議找專業人員評估。`);
+const hi=A.map((v,i)=>v>=3?`第 ${i+1} 題`:null).filter(Boolean);if(n==10&&hi.length)$("rs").innerHTML+=`<br>得分較高（≥ 3）的題目：${hi.join("、")}`}
+function txt(){const t=A.reduce((s,v)=>s+(v||0),0),n=A.filter(v=>v!==null).length;return `EAT-10　${$("dt").value}${$("nm").value?"　"+$("nm").value:""}\n總分 ${t} / 40（${n<10?"未填完，已填 "+n+" 題；":""}${t>=3?"≥ 3 分，有吞嚥困難風險，建議進一步評估":"< 3 分"}）\n各題：${A.map((v,i)=>(i+1)+":"+(v===null?"—":v)).join("　")}\n（篩檢工具，非診斷）`}
+document.getElementById("qs").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;A[+b.dataset.i]=+b.dataset.v;upd();$("out").value=txt()};
+$("cp").onclick=()=>copy(txt());$("cl").onclick=()=>{A=Array(10).fill(null);upd();$("out").value="";msg("")};
+function rh(){$("hl").innerHTML=hist.length?hist.map((h,i)=>{const p=hist[i+1];const d=p?h.t-p.t:null;return `<div class="hi">${h.d}　${h.n||""}　<b class="${h.t>=3?"bd":"ok"}">${h.t} 分</b>${d===null?"":`　較前次 ${d>0?"+":""}${d}`}</div>`}).join(""):"還沒有紀錄"}
+$("sv").onclick=()=>{if(A.some(v=>v===null)){msg("還有題目沒填，請先填完再存");return}hist.unshift({d:$("dt").value,n:$("nm").value,t:A.reduce((s,v)=>s+v,0),a:[...A]});hist.sort((x,y)=>y.d.localeCompare(x.d));save();rh();msg("已存到紀錄")};
+let hcT=0;$("hc").onclick=()=>{if(hcT){hist=[];save();rh();hcT=0;$("hc").textContent="清除歷史紀錄"}else{hcT=1;$("hc").textContent="再按一次確認清除";setTimeout(()=>{hcT=0;$("hc").textContent="清除歷史紀錄"},3500)}};
+upd();rh();
+</script></body></html>
